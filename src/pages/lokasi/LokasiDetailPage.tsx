@@ -61,6 +61,15 @@ export function LokasiDetailPage() {
           ))}
         </div>
       </div>
+
+      {/* Uang Kas Lokasi */}
+      <div className="rounded-lg border bg-white p-6 shadow-sm">
+        <p className="text-xs font-medium text-gray-500 uppercase">Uang Kas Lokasi</p>
+        <p className="mt-2 text-3xl font-bold text-cyan-700">
+          Rp. {(lokasi.total_uang_kas ?? 0).toLocaleString('id-ID')}
+        </p>
+        <p className="mt-1 text-xs text-gray-400">Akumulasi iuran kas dari seluruh presensi anggota di lokasi ini</p>
+      </div>
     </div>
   );
 }

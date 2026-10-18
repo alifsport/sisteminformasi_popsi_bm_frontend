@@ -165,10 +165,10 @@ export function PresensiInputPage() {
       const anggotaRes = await apiClient.get(`/presensi/anggota-by-lokasi/${selectedLokasiId}`);
       const anggotaList = anggotaRes.data?.data || [];
 
-      let existingMap = new Map<string, string>();
+      let existingMap = new Map<string, any>();
       try {
         const presensiRes = await apiClient.get(`/presensi/jadwal/${selectedJadwalId}`, { params: { tanggal: selectedDate } });
-        (presensiRes.data?.data || []).forEach((p: any) => existingMap.set(p.anggota_id, p.status));
+        (presensiRes.data?.data || []).forEach((p: any) => existingMap.set(p.anggota_id, p));
       } catch {}
 
       setAnggotaPresensi(anggotaList.map((a: any) => ({
@@ -176,7 +176,8 @@ export function PresensiInputPage() {
         nama_lengkap: a.nama_lengkap,
         id_anggota: a.id_anggota,
         sabuk: a.sabuk,
-        status: existingMap.get(a.id) || 'Hadir',
+        status: existingMap.get(a.id)?.status || 'Hadir',
+        uang_kas: existingMap.get(a.id)?.uang_kas ?? 0,
       })));
     } catch {
       toast.error('Gagal memuat data anggota');
@@ -191,12 +192,18 @@ export function PresensiInputPage() {
     setAnggotaPresensi(prev => prev.map((item, i) => i === index ? { ...item, status } : item));
   };
 
+  // Update uang kas
+  const updateUangKas = (index: number, value: string) => {
+    const num = value === '' ? 0 : Math.max(0, Math.floor(Number(value)) || 0);
+    setAnggotaPresensi(prev => prev.map((item, i) => i === index ? { ...item, uang_kas: num } : item));
+  };
+
   // Submit
   const inputMutation = useInputPresensi();
   const handleSubmit = () => {
     if (!selectedJadwalId || anggotaPresensi.length === 0) return;
     inputMutation.mutate(
-      { jadwalId: selectedJadwalId, tanggal: selectedDate, data: anggotaPresensi.map(a => ({ anggota_id: a.anggota_id, status: a.status })) },
+      { jadwalId: selectedJadwalId, tanggal: selectedDate, data: anggotaPresensi.map(a => ({ anggota_id: a.anggota_id, status: a.status, uang_kas: Number(a.uang_kas) || 0 })) },
       { onSuccess: () => navigate('/presensi/rekap') }
     );
   };
@@ -210,6 +217,7 @@ export function PresensiInputPage() {
       sakit: anggotaPresensi.filter(a => a.status === 'Sakit').length,
       alpa: anggotaPresensi.filter(a => a.status === 'Alpa').length,
       terlambat: anggotaPresensi.filter(a => a.status === 'Terlambat').length,
+      totalKas: anggotaPresensi.reduce((sum, a) => sum + (Number(a.uang_kas) || 0), 0),
     };
   }, [anggotaPresensi]);
 
@@ -416,6 +424,7 @@ export function PresensiInputPage() {
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Sakit</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Alpa</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Terlambat</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-600 w-32">Uang Kas (Rp)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -432,12 +441,21 @@ export function PresensiInputPage() {
                               onChange={() => updateStatus(idx, s)} className="h-4 w-4 text-cyan-500 focus:ring-cyan-500" />
                           </td>
                         ))}
+                        <td className="px-4 py-3">
+                          <input type="number" min={0} step={1000} value={anggota.uang_kas ?? 0}
+                            onChange={e => updateUangKas(idx, e.target.value)}
+                            placeholder="0"
+                            className="w-28 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20" />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-gray-400">💡 Semua anggota default "Hadir". Cukup ubah yang tidak hadir saja.</p>
+              <div className="flex items-center justify-between rounded-lg bg-cyan-50 px-3 py-2 text-sm">
+                <p className="text-xs text-gray-400">💡 Semua anggota default "Hadir". Cukup ubah yang tidak hadir saja. Uang kas 0 jika tidak ada iuran.</p>
+                <p className="font-semibold text-cyan-800">Total Uang Kas: Rp. {stats.totalKas.toLocaleString('id-ID')}</p>
+              </div>
             </>
           )}
 
@@ -476,7 +494,11 @@ export function PresensiInputPage() {
               </div>
             ))}
           </div>
-          <div className="text-center text-sm text-gray-500">Total: <span className="font-semibold text-gray-700">{stats.total}</span> anggota</div>
+          <div className="text-center text-sm text-gray-500">
+            Total: <span className="font-semibold text-gray-700">{stats.total}</span> anggota
+            <span className="mx-2">•</span>
+            Total Uang Kas: <span className="font-semibold text-cyan-700">Rp. {stats.totalKas.toLocaleString('id-ID')}</span>
+          </div>
 
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
@@ -485,6 +507,7 @@ export function PresensiInputPage() {
                   <th className="px-4 py-2 text-left font-medium text-gray-600">No</th>
                   <th className="px-4 py-2 text-left font-medium text-gray-600">Nama Anggota</th>
                   <th className="px-4 py-2 text-left font-medium text-gray-600">Status</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-600">Uang Kas</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -496,6 +519,9 @@ export function PresensiInputPage() {
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-white ${STATUS_COLORS[anggota.status]}`}>
                         {STATUS_ICONS[anggota.status]} {anggota.status}
                       </span>
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium text-gray-700">
+                      Rp. {(Number(anggota.uang_kas) || 0).toLocaleString('id-ID')}
                     </td>
                   </tr>
                 ))}

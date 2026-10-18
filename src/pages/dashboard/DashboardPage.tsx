@@ -371,6 +371,13 @@ function PelatihDashboard() {
           bgColor="bg-blue-50"
           iconColor="text-blue-600"
         />
+        <StatCard
+          icon={<TrendingUp className="h-6 w-6" />}
+          label="Uang Kas Lokasi Saya"
+          value={`Rp. ${(dashboard?.totalUangKas ?? 0).toLocaleString('id-ID')}`}
+          bgColor="bg-cyan-50"
+          iconColor="text-cyan-600"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -20,6 +20,7 @@ export interface PresensiInput {
   anggota_id: string;
   status: string;
   keterangan?: string;
+  uang_kas?: number | null;
 }
 
 export interface AnggotaForPresensi {
