@@ -16,9 +16,17 @@ interface Jadwal {
 }
 interface Presensi {
   id: string;
+  tanggal: string;
   status: string;
   keterangan?: string;
+  uang_kas?: number | null;
   anggota?: { id: string; id_anggota: string; nama_lengkap: string; sabuk: string };
+}
+
+function formatTanggalSesi(tgl: string): string {
+  return new Date(tgl + 'T00:00:00').toLocaleDateString('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  });
 }
 
 export function PresensiRekapPage() {
@@ -71,6 +79,15 @@ export function PresensiRekapPage() {
 
   // Selected jadwal info
   const selectedJadwal = jadwalList.find(j => j.id === selectedJadwalId) || null;
+
+  // Kelompokkan presensi per tanggal (sesi latihan), terbaru dulu
+  const sesiByTanggal = presensiList.reduce((acc: { tanggal: string; items: Presensi[] }[], p) => {
+    const key = (p.tanggal || '').slice(0, 10);
+    const sesi = acc.find(s => s.tanggal === key);
+    if (sesi) sesi.items.push(p);
+    else acc.push({ tanggal: key, items: [p] });
+    return acc;
+  }, []).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1));
 
   // Stats
   const stats = {
@@ -160,50 +177,78 @@ export function PresensiRekapPage() {
         </div>
       )}
 
-      {/* Presensi Table */}
+      {/* Presensi Table — per sesi tanggal */}
       {selectedJadwalId && (
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          <div className="border-b border-gray-100 px-5 py-3">
-            <h3 className="text-base font-semibold text-gray-800">Daftar Kehadiran</h3>
+        loadingPresensi ? (
+          <div className="rounded-xl border border-gray-200 bg-white py-8 text-center text-gray-400 shadow-sm">Memuat data...</div>
+        ) : sesiByTanggal.length === 0 ? (
+          <div className="rounded-xl border border-gray-200 bg-white py-8 text-center text-gray-400 shadow-sm">
+            <div className="text-lg mb-1">📋</div>
+            Belum ada data presensi untuk jadwal ini
           </div>
-          <div className="overflow-x-auto">
-            {loadingPresensi ? (
-              <div className="py-8 text-center text-gray-400">Memuat data...</div>
-            ) : presensiList.length === 0 ? (
-              <div className="py-8 text-center text-gray-400">
-                <div className="text-lg mb-1">📋</div>
-                Belum ada data presensi untuk jadwal ini
-              </div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b border-gray-100">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-500">No</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-500">Nama Anggota</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-500">Status</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-500">Keterangan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {presensiList.map((p, idx) => (
-                    <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="px-4 py-3 text-gray-400 text-[13px]">{idx + 1}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{p.anggota?.nama_lengkap || '-'}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[12px] font-medium text-white ${
-                          p.status === 'Hadir' ? 'bg-green-500' : p.status === 'Sakit' ? 'bg-purple-500' : p.status === 'Alpa' ? 'bg-red-500' : 'bg-orange-500'
-                        }`}>
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-[13px] text-gray-600">{p.keterangan || '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+        ) : (
+          <div className="space-y-5">
+            {sesiByTanggal.map(sesi => {
+              const s = {
+                hadir: sesi.items.filter(p => p.status === 'Hadir').length,
+                sakit: sesi.items.filter(p => p.status === 'Sakit').length,
+                alpa: sesi.items.filter(p => p.status === 'Alpa').length,
+                terlambat: sesi.items.filter(p => p.status === 'Terlambat').length,
+                kas: sesi.items.reduce((sum, p) => sum + (Number(p.uang_kas) || 0), 0),
+              };
+              return (
+                <div key={sesi.tanggal} className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+                  {/* Header sesi */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-5 py-3">
+                    <h3 className="text-base font-semibold text-gray-800">📅 {formatTanggalSesi(sesi.tanggal)}</h3>
+                    <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                      <span className="rounded-md bg-green-100 px-2 py-0.5 font-medium text-green-700">Hadir {s.hadir}</span>
+                      <span className="rounded-md bg-purple-100 px-2 py-0.5 font-medium text-purple-700">Sakit {s.sakit}</span>
+                      <span className="rounded-md bg-red-100 px-2 py-0.5 font-medium text-red-700">Alpa {s.alpa}</span>
+                      <span className="rounded-md bg-orange-100 px-2 py-0.5 font-medium text-orange-700">Terlambat {s.terlambat}</span>
+                      <span className="rounded-md bg-cyan-100 px-2 py-0.5 font-medium text-cyan-700">Kas Rp. {s.kas.toLocaleString('id-ID')}</span>
+                    </div>
+                  </div>
+                  {/* Tabel anggota */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 border-b border-gray-100">
+                        <tr>
+                          <th className="px-4 py-3 text-left font-semibold text-gray-500">No</th>
+                          <th className="px-4 py-3 text-left font-semibold text-gray-500">ID Anggota</th>
+                          <th className="px-4 py-3 text-left font-semibold text-gray-500">Nama Anggota</th>
+                          <th className="px-4 py-3 text-left font-semibold text-gray-500">Status</th>
+                          <th className="px-4 py-3 text-left font-semibold text-gray-500">Keterangan</th>
+                          <th className="px-4 py-3 text-right font-semibold text-gray-500">Uang Kas</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {sesi.items.map((p, idx) => (
+                          <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
+                            <td className="px-4 py-3 text-gray-400 text-[13px]">{idx + 1}</td>
+                            <td className="px-4 py-3 text-[13px] text-gray-500 font-mono">{p.anggota?.id_anggota || '-'}</td>
+                            <td className="px-4 py-3 font-medium text-gray-800">{p.anggota?.nama_lengkap || '-'}</td>
+                            <td className="px-4 py-3">
+                              <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[12px] font-medium text-white ${
+                                p.status === 'Hadir' ? 'bg-green-500' : p.status === 'Sakit' ? 'bg-purple-500' : p.status === 'Alpa' ? 'bg-red-500' : 'bg-orange-500'
+                              }`}>
+                                {p.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-[13px] text-gray-600">{p.keterangan || '-'}</td>
+                            <td className="px-4 py-3 text-right text-[13px] font-medium text-gray-700">
+                              Rp. {(Number(p.uang_kas) || 0).toLocaleString('id-ID')}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        )
       )}
 
       {!selectedJadwalId && (
