@@ -13,6 +13,10 @@ const apiClient = axios.create({
 // Request interceptor - attach access token
 apiClient.interceptors.request.use(
   (config) => {
+    // Endpoint publik: jangan kirim token (tidak perlu auth)
+    if (config.url?.includes('/public/')) {
+      return config;
+    }
     const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -21,6 +25,10 @@ apiClient.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+// Halaman publik yang boleh diakses tanpa login — jangan redirect ke /login
+const PUBLIC_PATHS = ['/absensi-publik', '/login', '/forgot-password', '/reset-password'];
+const isPublicPage = () => PUBLIC_PATHS.some(p => window.location.pathname.startsWith(p));
 
 // Response interceptor - handle 401 and refresh token
 let isRefreshing = false;
@@ -41,6 +49,11 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    // Request ke endpoint publik: tidak usah refresh/redirect, biarkan caller menangani
+    if (originalRequest?.url?.includes('/public/')) {
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
@@ -74,7 +87,10 @@ apiClient.interceptors.response.use(
         processQueue(refreshError, null);
         localStorage.removeItem('accessToken');
         sessionStorage.removeItem('accessToken');
-        window.location.href = '/login';
+        // Halaman publik tidak perlu login — jangan tendang ke /login
+        if (!isPublicPage()) {
+          window.location.href = '/login';
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
