@@ -6,6 +6,7 @@ import { useAuthStore } from './stores/authStore';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { RoleRoute } from './routes/RoleRoute';
 import { LoginPage } from './pages/auth/LoginPage';
+import { AbsensiPublikPage } from './pages/public/AbsensiPublikPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 
@@ -82,6 +83,7 @@ function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/absensi-publik" element={<AbsensiPublikPage />} />
           <Route path="/forgot-password" element={<div className="p-8 text-center">Halaman Lupa Password</div>} />
           <Route path="/reset-password/:token" element={<div className="p-8 text-center">Halaman Reset Password</div>} />
 
