@@ -4,14 +4,14 @@ import apiClient from '../../api/client';
 interface Lokasi { id: string; nama: string; kota?: string; }
 interface Jadwal { id: string; judul_materi: string; hari?: string; jam_mulai: string; jam_selesai: string; tipe_latihan: string; }
 interface Sesi {
-  tanggal: string; total: number; hadir: number; sakit: number; alpa: number; terlambat: number;
+  tanggal: string; total: number; hadir: number; izin?: number; sakit: number; alpa: number; terlambat: number;
 }
 interface Absen {
   id_anggota: string; nama_lengkap: string; sabuk: string; status: string; keterangan?: string;
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  Hadir: 'bg-green-500', Sakit: 'bg-purple-500', Alpa: 'bg-red-500', Terlambat: 'bg-orange-500',
+  Hadir: 'bg-green-500', Izin: 'bg-yellow-500', Sakit: 'bg-purple-500', Alpa: 'bg-red-500', Terlambat: 'bg-orange-500',
 };
 
 function formatTanggal(tgl: string): string {
@@ -145,10 +145,11 @@ export function AbsensiPublikPage() {
 
         {/* Ringkasan sesi */}
         {selectedSesi && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
             {[
               { label: 'Total', value: selectedSesi.total, color: 'text-gray-800' },
               { label: 'Hadir', value: selectedSesi.hadir, color: 'text-green-600' },
+              { label: 'Izin', value: selectedSesi.izin ?? 0, color: 'text-yellow-600' },
               { label: 'Sakit', value: selectedSesi.sakit, color: 'text-purple-600' },
               { label: 'Alpa', value: selectedSesi.alpa, color: 'text-red-600' },
               { label: 'Terlambat', value: selectedSesi.terlambat, color: 'text-orange-600' },

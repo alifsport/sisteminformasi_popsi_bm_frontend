@@ -93,6 +93,7 @@ export function PresensiRekapPage() {
   const stats = {
     total: presensiList.length,
     hadir: presensiList.filter(p => p.status === 'Hadir').length,
+    izin: presensiList.filter(p => p.status === 'Izin').length,
     sakit: presensiList.filter(p => p.status === 'Sakit').length,
     alpa: presensiList.filter(p => p.status === 'Alpa').length,
     terlambat: presensiList.filter(p => p.status === 'Terlambat').length,
@@ -161,10 +162,11 @@ export function PresensiRekapPage() {
 
       {/* Stats */}
       {selectedJadwalId && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
           {[
             { label: 'Total', value: stats.total, color: 'text-gray-800' },
             { label: 'Hadir', value: stats.hadir, color: 'text-green-600' },
+            { label: 'Izin', value: stats.izin, color: 'text-yellow-600' },
             { label: 'Sakit', value: stats.sakit, color: 'text-purple-600' },
             { label: 'Alpa', value: stats.alpa, color: 'text-red-600' },
             { label: 'Terlambat', value: stats.terlambat, color: 'text-orange-600' },
@@ -191,6 +193,7 @@ export function PresensiRekapPage() {
             {sesiByTanggal.map(sesi => {
               const s = {
                 hadir: sesi.items.filter(p => p.status === 'Hadir').length,
+                izin: sesi.items.filter(p => p.status === 'Izin').length,
                 sakit: sesi.items.filter(p => p.status === 'Sakit').length,
                 alpa: sesi.items.filter(p => p.status === 'Alpa').length,
                 terlambat: sesi.items.filter(p => p.status === 'Terlambat').length,
@@ -203,6 +206,7 @@ export function PresensiRekapPage() {
                     <h3 className="text-base font-semibold text-gray-800">📅 {formatTanggalSesi(sesi.tanggal)}</h3>
                     <div className="flex flex-wrap items-center gap-2 text-[12px]">
                       <span className="rounded-md bg-green-100 px-2 py-0.5 font-medium text-green-700">Hadir {s.hadir}</span>
+                      <span className="rounded-md bg-yellow-100 px-2 py-0.5 font-medium text-yellow-700">Izin {s.izin}</span>
                       <span className="rounded-md bg-purple-100 px-2 py-0.5 font-medium text-purple-700">Sakit {s.sakit}</span>
                       <span className="rounded-md bg-red-100 px-2 py-0.5 font-medium text-red-700">Alpa {s.alpa}</span>
                       <span className="rounded-md bg-orange-100 px-2 py-0.5 font-medium text-orange-700">Terlambat {s.terlambat}</span>
@@ -230,7 +234,7 @@ export function PresensiRekapPage() {
                             <td className="px-4 py-3 font-medium text-gray-800">{p.anggota?.nama_lengkap || '-'}</td>
                             <td className="px-4 py-3">
                               <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[12px] font-medium text-white ${
-                                p.status === 'Hadir' ? 'bg-green-500' : p.status === 'Sakit' ? 'bg-purple-500' : p.status === 'Alpa' ? 'bg-red-500' : 'bg-orange-500'
+                                p.status === 'Hadir' ? 'bg-green-500' : p.status === 'Izin' ? 'bg-yellow-500' : p.status === 'Sakit' ? 'bg-purple-500' : p.status === 'Alpa' ? 'bg-red-500' : 'bg-orange-500'
                               }`}>
                                 {p.status}
                               </span>

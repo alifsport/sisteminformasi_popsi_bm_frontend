@@ -23,9 +23,9 @@ interface Jadwal {
   hari?: string;
 }
 
-const STATUS_OPTIONS = ['Hadir', 'Sakit', 'Alpa', 'Terlambat'];
-const STATUS_ICONS: Record<string, string> = { Hadir: '✅', Sakit: '🏥', Alpa: '❌', Terlambat: '⏰' };
-const STATUS_COLORS: Record<string, string> = { Hadir: 'bg-green-500', Sakit: 'bg-purple-500', Alpa: 'bg-red-500', Terlambat: 'bg-orange-500' };
+const STATUS_OPTIONS = ['Hadir', 'Izin', 'Sakit', 'Alpa', 'Terlambat'];
+const STATUS_ICONS: Record<string, string> = { Hadir: '✅', Izin: '📋', Sakit: '🏥', Alpa: '❌', Terlambat: '⏰' };
+const STATUS_COLORS: Record<string, string> = { Hadir: 'bg-green-500', Izin: 'bg-yellow-500', Sakit: 'bg-purple-500', Alpa: 'bg-red-500', Terlambat: 'bg-orange-500' };
 
 const HARI_MAP: Record<string, number> = { 'Minggu': 0, 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6 };
 const HARI_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -214,6 +214,7 @@ export function PresensiInputPage() {
     return {
       total: t,
       hadir: anggotaPresensi.filter(a => a.status === 'Hadir').length,
+      izin: anggotaPresensi.filter(a => a.status === 'Izin').length,
       sakit: anggotaPresensi.filter(a => a.status === 'Sakit').length,
       alpa: anggotaPresensi.filter(a => a.status === 'Alpa').length,
       terlambat: anggotaPresensi.filter(a => a.status === 'Terlambat').length,
@@ -421,6 +422,7 @@ export function PresensiInputPage() {
                       <th className="px-4 py-3 text-left font-medium text-gray-600 w-12">No</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-600">Nama Anggota</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Hadir</th>
+                      <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Izin</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Sakit</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Alpa</th>
                       <th className="px-4 py-3 text-center font-medium text-gray-600 w-20">Terlambat</th>
@@ -481,9 +483,10 @@ export function PresensiInputPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {[
               { label: 'Hadir', count: stats.hadir, color: 'text-green-600', bg: 'bg-green-50' },
+              { label: 'Izin', count: stats.izin, color: 'text-yellow-600', bg: 'bg-yellow-50' },
               { label: 'Sakit', count: stats.sakit, color: 'text-purple-600', bg: 'bg-purple-50' },
               { label: 'Alpa', count: stats.alpa, color: 'text-red-600', bg: 'bg-red-50' },
               { label: 'Terlambat', count: stats.terlambat, color: 'text-orange-600', bg: 'bg-orange-50' },
